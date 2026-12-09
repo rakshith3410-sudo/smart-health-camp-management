@@ -2,7 +2,7 @@
 // Login and logout.
 
 const express = require('express');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { setFlash } = require('../helpers');
 
@@ -15,7 +15,7 @@ router.get('/login', (req, res) => {
 });
 
 // POST /login - check email + password, then save the user in the session
-router.post('/login', (req, res) => {
+router.post('/login', async (req, res) => {
   const email = (req.body.email || '').trim().toLowerCase();
   const password = req.body.password || '';
 
@@ -24,10 +24,10 @@ router.post('/login', (req, res) => {
     return res.redirect('/login');
   }
 
-  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
 
-  // bcrypt.compareSync checks the typed password against the saved hash
-  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+  // bcrypt.compare checks the typed password against the saved hash
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
     setFlash(req, 'error', 'Wrong email or password.');
     return res.redirect('/login');
   }

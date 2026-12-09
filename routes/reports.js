@@ -9,48 +9,53 @@ const { getActiveCamp } = require('../helpers');
 const router = express.Router();
 
 // GET /reports - summary for one camp (default: the active camp) or for all camps
-router.get('/reports', requireRole('admin'), (req, res) => {
-  const camps = db.prepare('SELECT id, name, camp_date FROM camps ORDER BY id DESC').all();
+router.get('/reports', requireRole('admin'), async (req, res) => {
+  const camps = await db.all('SELECT id, name, camp_date FROM camps ORDER BY id DESC');
 
   // Which camp to report on: from the dropdown (?camp_id=...), else the active camp, else all
   let campId = req.query.camp_id;
   if (campId === undefined) {
-    const active = getActiveCamp();
+    const active = await getActiveCamp();
     campId = active ? String(active.id) : 'all';
   }
 
   // Build a WHERE part so the same queries work for "one camp" and "all camps"
+  if (campId !== 'all' && !Number.isInteger(Number(campId))) campId = 'all'; // ignore bad ?camp_id
   const where = campId === 'all' ? '1 = 1' : 'r.camp_id = ?';
   const params = campId === 'all' ? [] : [Number(campId)];
 
   // Count registrations by status
   const totals = { total: 0, registered: 0, vitals_done: 0, consulted: 0 };
-  db.prepare(`SELECT r.status, COUNT(*) AS n FROM registrations r WHERE ${where} GROUP BY r.status`)
-    .all(...params)
-    .forEach(row => {
-      totals[row.status] = row.n;
-      totals.total += row.n;
-    });
+  const statusRows = await db.all(
+    `SELECT r.status, COUNT(*) AS n FROM registrations r WHERE ${where} GROUP BY r.status`,
+    params
+  );
+  statusRows.forEach(row => {
+    totals[row.status] = row.n;
+    totals.total += row.n;
+  });
 
   // "Vitals done" in the report means everyone whose vitals were taken
   // (patients who were consulted also had their vitals done earlier)
   const vitalsTaken = totals.vitals_done + totals.consulted;
 
   // Count high-risk patients
-  const highRisk = db.prepare(`
+  const highRiskRow = await db.get(`
     SELECT COUNT(*) AS n FROM vitals v
     JOIN registrations r ON r.id = v.registration_id
     WHERE ${where} AND v.is_high_risk = 1
-  `).get(...params).n;
+  `, params);
+  const highRisk = highRiskRow.n;
 
   // Count patients by gender
   const gender = { male: 0, female: 0, other: 0 };
-  db.prepare(`
+  const genderRows = await db.all(`
     SELECT p.gender, COUNT(*) AS n FROM registrations r
     JOIN patients p ON p.id = r.patient_id
     WHERE ${where}
     GROUP BY p.gender
-  `).all(...params).forEach(row => {
+  `, params);
+  genderRows.forEach(row => {
     if (gender[row.gender] !== undefined) gender[row.gender] = row.n;
   });
 

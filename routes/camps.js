@@ -9,14 +9,14 @@ const { setFlash } = require('../helpers');
 const router = express.Router();
 
 // GET /camps - list all camps with how many patients registered in each
-router.get('/camps', requireRole('admin'), (req, res) => {
-  const camps = db.prepare(`
+router.get('/camps', requireRole('admin'), async (req, res) => {
+  const camps = await db.all(`
     SELECT c.*, COUNT(r.id) AS patient_count
     FROM camps c
     LEFT JOIN registrations r ON r.camp_id = c.id
     GROUP BY c.id
     ORDER BY c.id DESC
-  `).all();
+  `);
 
   res.render('camps', { title: 'Camps', camps });
 });
@@ -27,7 +27,7 @@ router.get('/camps/new', requireRole('admin'), (req, res) => {
 });
 
 // POST /camps - save a new camp (it starts as 'active')
-router.post('/camps', requireRole('admin'), (req, res) => {
+router.post('/camps', requireRole('admin'), async (req, res) => {
   const name = (req.body.name || '').trim();
   const location = (req.body.location || '').trim();
   const campDate = (req.body.camp_date || '').trim();
@@ -39,24 +39,26 @@ router.post('/camps', requireRole('admin'), (req, res) => {
     return res.render('camp_new', { title: 'New Camp', form: req.body });
   }
 
-  db.prepare(
-    'INSERT INTO camps (name, location, camp_date, services, created_by) VALUES (?, ?, ?, ?, ?)'
-  ).run(name, location, campDate, services, req.session.user.id);
+  await db.run(
+    'INSERT INTO camps (name, location, camp_date, services, created_by) VALUES (?, ?, ?, ?, ?)',
+    [name, location, campDate, services, req.session.user.id]
+  );
 
   setFlash(req, 'success', `Camp "${name}" created.`);
   res.redirect('/camps');
 });
 
 // POST /camps/:id/toggle - switch a camp between 'active' and 'closed'
-router.post('/camps/:id/toggle', requireRole('admin'), (req, res) => {
-  const camp = db.prepare('SELECT * FROM camps WHERE id = ?').get(req.params.id);
+router.post('/camps/:id/toggle', requireRole('admin'), async (req, res) => {
+  const campId = Number(req.params.id);
+  const camp = Number.isInteger(campId) ? await db.get('SELECT * FROM camps WHERE id = ?', [campId]) : null;
   if (!camp) {
     setFlash(req, 'error', 'Camp not found.');
     return res.redirect('/camps');
   }
 
   const newStatus = camp.status === 'active' ? 'closed' : 'active';
-  db.prepare('UPDATE camps SET status = ? WHERE id = ?').run(newStatus, camp.id);
+  await db.run('UPDATE camps SET status = ? WHERE id = ?', [newStatus, camp.id]);
 
   setFlash(req, 'success', `Camp "${camp.name}" is now ${newStatus}.`);
   res.redirect('/camps');

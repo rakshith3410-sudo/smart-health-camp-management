@@ -5,8 +5,8 @@ const QRCode = require('qrcode');
 const db = require('./db');
 
 // Returns the most recent camp with status 'active', or undefined if there is none.
-function getActiveCamp() {
-  return db.prepare("SELECT * FROM camps WHERE status = 'active' ORDER BY id DESC LIMIT 1").get();
+async function getActiveCamp() {
+  return db.get("SELECT * FROM camps WHERE status = 'active' ORDER BY id DESC LIMIT 1");
 }
 
 // Saves a one-time message in the session. It is shown on the next page, then removed.
@@ -17,32 +17,34 @@ function setFlash(req, type, message) {
 
 // Works out the next token for a camp: "T-001", "T-002", ...
 // Tokens are sequential PER CAMP, so every new camp starts again at T-001.
-function nextTokenNo(campId) {
-  const row = db.prepare('SELECT COUNT(*) AS n FROM registrations WHERE camp_id = ?').get(campId);
+async function nextTokenNo(campId) {
+  const row = await db.get('SELECT COUNT(*) AS n FROM registrations WHERE camp_id = ?', [campId]);
   const nextNumber = row.n + 1;
   return 'T-' + String(nextNumber).padStart(3, '0'); // 7 -> "T-007"
 }
 
 // Creates a patient + a registration (with token and QR code) for a camp.
 // Returns the new registration id.
-// It is "async" because making the QR image takes a moment.
+// It is "async" because the database and the QR image both take a moment.
 async function registerPatient(campId, patient) {
   // 1. Save the patient
-  const patientResult = db.prepare(
-    'INSERT INTO patients (name, age, gender, phone, address) VALUES (?, ?, ?, ?, ?)'
-  ).run(patient.name, patient.age, patient.gender, patient.phone, patient.address);
-  const patientId = patientResult.lastInsertRowid;
+  const newPatient = await db.get(
+    'INSERT INTO patients (name, age, gender, phone, address) VALUES (?, ?, ?, ?, ?) RETURNING id',
+    [patient.name, patient.age, patient.gender, patient.phone, patient.address]
+  );
+  const patientId = newPatient.id;
 
   // 2. Make the token number and a QR code image whose content is that token
-  const tokenNo = nextTokenNo(campId);
+  const tokenNo = await nextTokenNo(campId);
   const qrDataUrl = await QRCode.toDataURL(tokenNo, { width: 250, margin: 2 });
 
   // 3. Save the registration
-  const regResult = db.prepare(
-    'INSERT INTO registrations (camp_id, patient_id, token_no, qr_data) VALUES (?, ?, ?, ?)'
-  ).run(campId, patientId, tokenNo, qrDataUrl);
+  const newReg = await db.get(
+    'INSERT INTO registrations (camp_id, patient_id, token_no, qr_data) VALUES (?, ?, ?, ?) RETURNING id',
+    [campId, patientId, tokenNo, qrDataUrl]
+  );
 
-  return regResult.lastInsertRowid;
+  return newReg.id;
 }
 
 // Returns true if the vitals are in the high-risk range.

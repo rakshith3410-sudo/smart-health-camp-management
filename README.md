@@ -3,7 +3,7 @@
 **healO** is a Smart Community Health Camp Management System.
 
 A web app that replaces the paper registers used at free community medical camps.
-It is a college mini-project built with **Node.js, Express, SQLite, and EJS**.
+It is a college mini-project built with **Node.js, Express, PostgreSQL (Supabase), and EJS**, and it can be hosted on **Vercel**.
 
 ## What it does
 
@@ -33,27 +33,46 @@ There is no public sign-up. The users are created by `seed.js`.
 ## Tech stack
 
 - Node.js + Express (web server)
-- SQLite with `better-sqlite3` (database stored in the `camp.db` file)
+- PostgreSQL hosted on Supabase, using the `pg` library
 - EJS templates (HTML pages)
-- `express-session` + `bcrypt` (login, hashed passwords)
+- `express-session` + `connect-pg-simple` (logins stored in the database) + `bcryptjs` (hashed passwords)
 - `qrcode` (makes the QR images)
 - html5-qrcode (QR scanner in the browser, loaded from a CDN)
 - Chart.js (report chart, loaded from a CDN)
 
 ## How to install and run
 
-You need **Node.js 18 or newer** (check with `node -v`).
+You need **Node.js 18 or newer** (check with `node -v`) and a free **Supabase** project.
+
+### 1. Get the database connection string
+
+1. Create a project at [supabase.com](https://supabase.com). Note the **database password** you choose.
+2. In the project, click **Connect** and copy the **Transaction pooler** connection string (it uses port **6543**).
+3. In the string, replace `[YOUR-PASSWORD]` with your database password.
+
+### 2. Run it on your laptop
 
 ```bash
 cd health-camp
 npm install        # 1. download the packages (only needed once)
-node seed.js       # 2. create demo users, a camp and sample patients
-node server.js     # 3. start the app
+cp .env.example .env   # 2. then open .env and paste your DATABASE_URL
+node seed.js       # 3. create the tables, demo users, a camp and sample patients
+node server.js     # 4. start the app
 ```
 
 Then open **http://localhost:3000** in your browser.
 
 > `node seed.js` deletes all data and rebuilds the demo, so you can run it any time to reset.
+> To create the tables without demo data, run `npm run setup-db` instead.
+
+### 3. Host it on Vercel
+
+1. Run `node seed.js` (or `npm run setup-db`) once from your laptop, so the tables exist in Supabase.
+2. On Vercel, import the GitHub repo. Keep **Root Directory** as `./` and the **Application Preset** as **Express**.
+3. Under **Environment Variables**, add:
+   - `DATABASE_URL`: the same Transaction pooler string as in your `.env`
+   - `SESSION_SECRET`: any long random string
+4. Click **Deploy**.
 
 ## Login credentials
 
@@ -95,8 +114,10 @@ That means:
 
 ```
 health-camp/
-├── server.js            Starts Express and connects all the routes
-├── db.js                Opens SQLite and creates the tables
+├── server.js            Starts Express and connects all the routes (exported for Vercel)
+├── db.js                Connects to PostgreSQL, query helpers, creates the tables
+├── setup-db.js          Creates the tables without deleting data
+├── .env.example         Template for your .env file (DATABASE_URL, SESSION_SECRET)
 ├── helpers.js           Shared functions (active camp, token + QR, high-risk rule)
 ├── seed.js              Fills the database with demo data
 ├── middleware/
@@ -129,4 +150,5 @@ health-camp/
 
 - The "active camp" is the newest camp whose status is `active`. The dashboard, check-in, and queue pages all use it.
 - Token numbers start again at `T-001` for every new camp.
-- To change the session secret, edit `secret` in `server.js`.
+- The session secret comes from the `SESSION_SECRET` environment variable. Logins are stored in the `user_sessions` table.
+- All tables have Row Level Security turned on, which blocks Supabase's public web API from reading them. The app connects directly as the table owner, so it is not affected.

@@ -1,22 +1,18 @@
 // seed.js
 // Fills the database with demo users, one camp, and some patients.
-// Run it once with:  node seed.js
+// Run it once with:  node seed.js   (it uses DATABASE_URL from your .env file)
 // WARNING: it deletes all existing data first, so you always get a fresh demo.
 
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const db = require('./db');
 const { registerPatient, isHighRisk } = require('./helpers');
 
 async function seed() {
-  // 1. Empty all tables (children first, because of the foreign keys)
-  db.exec(`
-    DELETE FROM consultations;
-    DELETE FROM vitals;
-    DELETE FROM registrations;
-    DELETE FROM patients;
-    DELETE FROM camps;
-    DELETE FROM users;
-    DELETE FROM sqlite_sequence;  -- resets the auto-increment ids back to 1
+  // 1. Make sure the tables exist, then empty them.
+  //    RESTART IDENTITY resets the ids back to 1.
+  await db.createTables();
+  await db.run(`
+    TRUNCATE consultations, vitals, registrations, patients, camps, users RESTART IDENTITY CASCADE
   `);
 
   // 2. Users (passwords are hashed with bcrypt before saving)
@@ -26,24 +22,29 @@ async function seed() {
     { name: 'Dr. Mehta',       email: 'doctor@camp.com',    password: 'doc123',   role: 'doctor' }
   ];
 
-  const insertUser = db.prepare('INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)');
   const userIds = {};
   for (const u of users) {
     const hash = bcrypt.hashSync(u.password, 10);   // 10 = how hard the hash is to crack
-    userIds[u.role] = insertUser.run(u.name, u.email, hash, u.role).lastInsertRowid;
+    const row = await db.get(
+      'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?) RETURNING id',
+      [u.name, u.email, hash, u.role]
+    );
+    userIds[u.role] = row.id;
   }
 
   // 3. One active camp (dated today)
   const today = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
-  const campId = db.prepare(
-    'INSERT INTO camps (name, location, camp_date, services, created_by) VALUES (?, ?, ?, ?, ?)'
-  ).run(
-    'Community Health Camp - Demo',
-    'Community Hall, Main Road',
-    today,
-    'BP check, Blood sugar test, BMI, General consultation',
-    userIds.admin
-  ).lastInsertRowid;
+  const camp = await db.get(
+    'INSERT INTO camps (name, location, camp_date, services, created_by) VALUES (?, ?, ?, ?, ?) RETURNING id',
+    [
+      'Community Health Camp - Demo',
+      'Community Hall, Main Road',
+      today,
+      'BP check, Blood sugar test, BMI, General consultation',
+      userIds.admin
+    ]
+  );
+  const campId = camp.id;
 
   // 4. Sample patients (each gets a token + QR code)
   const patients = [
@@ -66,22 +67,21 @@ async function seed() {
     { regId: regIds[2], bp_sys: 124, bp_dia: 82,  sugar: 96,  weight: 70, height: 175, temperature: 99.1 }
   ];
 
-  const insertVitals = db.prepare(`
-    INSERT INTO vitals (registration_id, bp_sys, bp_dia, sugar, weight, height, temperature, is_high_risk, recorded_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
   for (const v of sampleVitals) {
     const risk = isHighRisk(v.bp_sys, v.bp_dia, v.sugar) ? 1 : 0;
-    insertVitals.run(v.regId, v.bp_sys, v.bp_dia, v.sugar, v.weight, v.height, v.temperature, risk, userIds.volunteer);
-    db.prepare("UPDATE registrations SET status = 'vitals_done' WHERE id = ?").run(v.regId);
+    await db.run(`
+      INSERT INTO vitals (registration_id, bp_sys, bp_dia, sugar, weight, height, temperature, is_high_risk, recorded_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [v.regId, v.bp_sys, v.bp_dia, v.sugar, v.weight, v.height, v.temperature, risk, userIds.volunteer]);
+    await db.run("UPDATE registrations SET status = 'vitals_done' WHERE id = ?", [v.regId]);
   }
 
   // 6. One consultation already done (Arjun), so every status appears in the reports
-  db.prepare(`
+  await db.run(`
     INSERT INTO consultations (registration_id, doctor_id, diagnosis, prescription, follow_up_date)
     VALUES (?, ?, ?, ?, ?)
-  `).run(regIds[2], userIds.doctor, 'Mild viral fever', 'Tab. Paracetamol 500mg - twice daily for 3 days\nPlenty of fluids', null);
-  db.prepare("UPDATE registrations SET status = 'consulted' WHERE id = ?").run(regIds[2]);
+  `, [regIds[2], userIds.doctor, 'Mild viral fever', 'Tab. Paracetamol 500mg - twice daily for 3 days\nPlenty of fluids', null]);
+  await db.run("UPDATE registrations SET status = 'consulted' WHERE id = ?", [regIds[2]]);
 
   // 7. Print the login details
   console.log('Database seeded!');
@@ -94,7 +94,9 @@ async function seed() {
   console.log('Sample tokens: T-001 (high risk), T-002, T-003 (consulted), T-004, T-005 (waiting for vitals)');
 }
 
-seed().catch(err => {
-  console.error('Seeding failed:', err);
-  process.exit(1);
-});
+seed()
+  .then(() => db.pool.end())   // close the database connection so the script can exit
+  .catch(err => {
+    console.error('Seeding failed:', err);
+    process.exit(1);
+  });

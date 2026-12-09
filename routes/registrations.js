@@ -9,27 +9,29 @@ const { setFlash, getActiveCamp, registerPatient } = require('../helpers');
 const router = express.Router();
 
 // Helper: get one registration together with its patient and camp details
-function getSlip(registrationId) {
-  return db.prepare(`
+async function getSlip(registrationId) {
+  const regId = Number(registrationId);
+  if (!Number.isInteger(regId)) return undefined;
+  return db.get(`
     SELECT r.*, p.name AS patient_name, p.age, p.gender, p.phone,
            c.name AS camp_name, c.location, c.camp_date
     FROM registrations r
     JOIN patients p ON p.id = r.patient_id
     JOIN camps c ON c.id = r.camp_id
     WHERE r.id = ?
-  `).get(registrationId);
+  `, [regId]);
 }
 
 // Helper: show the registration form (used on first load and after an error)
-function showForm(res, form) {
-  const camps = db.prepare("SELECT * FROM camps WHERE status = 'active' ORDER BY id DESC").all();
-  const activeCamp = getActiveCamp();
+async function showForm(res, form) {
+  const camps = await db.all("SELECT * FROM camps WHERE status = 'active' ORDER BY id DESC");
+  const activeCamp = await getActiveCamp();
   res.render('register', { title: 'Register Patient', camps, activeCamp, form });
 }
 
 // GET /register - patient registration form (pick the active camp + patient details)
-router.get('/register', requireRole('volunteer', 'admin'), (req, res) => {
-  showForm(res, {});
+router.get('/register', requireRole('volunteer', 'admin'), async (req, res) => {
+  await showForm(res, {});
 });
 
 // POST /register - save patient, create token + QR, then show the printable slip
@@ -42,7 +44,9 @@ router.post('/register', requireRole('volunteer', 'admin'), async (req, res) => 
   const address = (req.body.address || '').trim();
 
   // Check the camp exists and is still open
-  const camp = db.prepare("SELECT * FROM camps WHERE id = ? AND status = 'active'").get(campId);
+  const camp = Number.isInteger(campId)
+    ? await db.get("SELECT * FROM camps WHERE id = ? AND status = 'active'", [campId])
+    : null;
 
   // Simple form checks
   let error = null;
@@ -53,7 +57,7 @@ router.post('/register', requireRole('volunteer', 'admin'), async (req, res) => 
 
   if (error) {
     res.locals.flash = { type: 'error', message: error };
-    return showForm(res, req.body);
+    return await showForm(res, req.body);
   }
 
   const registrationId = await registerPatient(campId, { name, age, gender, phone, address });
@@ -63,8 +67,8 @@ router.post('/register', requireRole('volunteer', 'admin'), async (req, res) => 
 });
 
 // GET /registrations/:id/qr - printable slip with name, token number and QR image
-router.get('/registrations/:id/qr', requireRole('volunteer', 'admin'), (req, res) => {
-  const slip = getSlip(req.params.id);
+router.get('/registrations/:id/qr', requireRole('volunteer', 'admin'), async (req, res) => {
+  const slip = await getSlip(req.params.id);
   if (!slip) {
     setFlash(req, 'error', 'Registration not found.');
     return res.redirect('/queue');

@@ -17,13 +17,13 @@ function normaliseToken(text) {
 }
 
 // GET /checkin - page with a QR scanner and a manual token box
-router.get('/checkin', requireRole('volunteer', 'admin'), (req, res) => {
-  res.render('checkin', { title: 'Check-in', camp: getActiveCamp(), result: null, typed: '' });
+router.get('/checkin', requireRole('volunteer', 'admin'), async (req, res) => {
+  res.render('checkin', { title: 'Check-in', camp: await getActiveCamp(), result: null, typed: '' });
 });
 
 // POST /checkin - find the registration for the token in the active camp
-router.post('/checkin', requireRole('volunteer', 'admin'), (req, res) => {
-  const camp = getActiveCamp();
+router.post('/checkin', requireRole('volunteer', 'admin'), async (req, res) => {
+  const camp = await getActiveCamp();
   const typed = (req.body.token || '').trim();
   const tokenNo = normaliseToken(typed);
 
@@ -37,12 +37,12 @@ router.post('/checkin', requireRole('volunteer', 'admin'), (req, res) => {
     return res.render('checkin', { title: 'Check-in', camp, result: null, typed });
   }
 
-  const result = db.prepare(`
+  const result = await db.get(`
     SELECT r.*, p.name AS patient_name, p.age, p.gender, p.phone
     FROM registrations r
     JOIN patients p ON p.id = r.patient_id
     WHERE r.camp_id = ? AND r.token_no = ?
-  `).get(camp.id, tokenNo);
+  `, [camp.id, tokenNo]);
 
   if (!result) {
     res.locals.flash = { type: 'error', message: `Token "${typed}" was not found in this camp.` };
@@ -53,12 +53,12 @@ router.post('/checkin', requireRole('volunteer', 'admin'), (req, res) => {
 });
 
 // GET /queue - table of every registration in the active camp
-router.get('/queue', requireRole('volunteer', 'admin'), (req, res) => {
-  const camp = getActiveCamp();
+router.get('/queue', requireRole('volunteer', 'admin'), async (req, res) => {
+  const camp = await getActiveCamp();
   let rows = [];
 
   if (camp) {
-    rows = db.prepare(`
+    rows = await db.all(`
       SELECT r.id, r.token_no, r.status, p.name AS patient_name, p.age, p.gender,
              v.is_high_risk
       FROM registrations r
@@ -66,7 +66,7 @@ router.get('/queue', requireRole('volunteer', 'admin'), (req, res) => {
       LEFT JOIN vitals v ON v.registration_id = r.id
       WHERE r.camp_id = ?
       ORDER BY r.id
-    `).all(camp.id);
+    `, [camp.id]);
   }
 
   res.render('queue', { title: 'Queue', camp, rows });
