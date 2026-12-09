@@ -1,0 +1,19 @@
+{
+  "name": "healo",
+  "version": "1.0.0",
+  "description": "healO - Smart Community Health Camp Management System - college mini-project",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "better-sqlite3": "^13.0.3",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "qrcode": "^1.5.4"
+  }
+}

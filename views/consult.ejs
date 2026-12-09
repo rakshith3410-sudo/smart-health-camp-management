@@ -1,0 +1,62 @@
+<%- include('partials/header') %>
+
+<h1>Consultation</h1>
+
+<!-- Patient details -->
+<div class="card patient-strip">
+  <span class="token-chip"><%= reg.token_no %></span>
+  <div>
+    <strong><%= reg.patient_name %></strong>
+    <div class="muted small">
+      <%= reg.age %> yrs &middot; <%= reg.gender %>
+      <% if (reg.phone) { %> &middot; <%= reg.phone %><% } %>
+    </div>
+  </div>
+  <div class="push-right"><%- include('partials/status', { status: reg.status }) %></div>
+</div>
+
+<!-- Vitals recorded by the volunteer -->
+<div class="card">
+  <h2>Vitals</h2>
+  <% if (vitals) { %>
+    <%- include('partials/vitals_box', { vitals: vitals }) %>
+  <% } else { %>
+    <p class="muted">No vitals recorded yet.</p>
+  <% } %>
+</div>
+
+<% if (consultation) { %>
+  <!-- Already consulted: show what was written -->
+  <div class="card">
+    <h2>Consultation notes</h2>
+    <p class="muted small">By <%= consultation.doctor_name %> on <%= consultation.created_at %></p>
+    <h3>Diagnosis</h3>
+    <p class="pre"><%= consultation.diagnosis %></p>
+    <h3>Prescription</h3>
+    <p class="pre"><%= consultation.prescription || '-' %></p>
+    <h3>Follow-up date</h3>
+    <p><%= consultation.follow_up_date || 'None' %></p>
+    <a href="/doctor/queue" class="btn btn-outline">Back to queue</a>
+  </div>
+<% } else if (vitals) { %>
+  <!-- Consultation form -->
+  <div class="card form-card">
+    <form method="POST" action="/consult/<%= reg.id %>">
+      <label for="diagnosis">Diagnosis *</label>
+      <textarea id="diagnosis" name="diagnosis" rows="3" required><%= form.diagnosis || '' %></textarea>
+
+      <label for="prescription">Prescription</label>
+      <textarea id="prescription" name="prescription" rows="5" placeholder="e.g. Tab. Amlodipine 5mg - once daily after breakfast - 30 days"><%= form.prescription || '' %></textarea>
+
+      <label for="follow_up_date">Follow-up date (optional)</label>
+      <input type="date" id="follow_up_date" name="follow_up_date" value="<%= form.follow_up_date || '' %>">
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save consultation</button>
+        <a href="/doctor/queue" class="btn btn-outline">Back</a>
+      </div>
+    </form>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,87 @@
+<%- include('partials/header') %>
+
+<div class="page-head">
+  <h1>Reports</h1>
+
+  <!-- Choose which camp to see. The form submits as soon as the dropdown changes. -->
+  <form method="GET" action="/reports" class="inline">
+    <select name="camp_id" onchange="this.form.submit()" aria-label="Choose camp">
+      <option value="all" <%= campId === 'all' ? 'selected' : '' %>>All camps</option>
+      <% camps.forEach(function (camp) { %>
+        <option value="<%= camp.id %>" <%= String(camp.id) === String(campId) ? 'selected' : '' %>>
+          <%= camp.name %> (<%= camp.camp_date %>)
+        </option>
+      <% }) %>
+    </select>
+  </form>
+</div>
+
+<!-- Totals -->
+<div class="stats">
+  <div class="stat"><div class="stat-num"><%= totals.total %></div><div class="stat-label">Registered</div></div>
+  <div class="stat"><div class="stat-num"><%= vitalsTaken %></div><div class="stat-label">Vitals done</div></div>
+  <div class="stat"><div class="stat-num"><%= totals.consulted %></div><div class="stat-label">Consulted</div></div>
+  <div class="stat stat-danger"><div class="stat-num"><%= highRisk %></div><div class="stat-label">⚠️ High risk</div></div>
+</div>
+
+<div class="report-grid">
+  <!-- Chart: where patients are in the camp flow right now -->
+  <div class="card">
+    <h2>Patients by stage</h2>
+    <div class="chart-box">
+      <canvas id="statusChart" aria-label="Bar chart of patients by stage"></canvas>
+    </div>
+  </div>
+
+  <!-- Gender split as a small table -->
+  <div class="card">
+    <h2>Gender split</h2>
+    <table class="simple-table">
+      <tr><td>Male</td><td class="num"><%= gender.male %></td></tr>
+      <tr><td>Female</td><td class="num"><%= gender.female %></td></tr>
+      <tr><td>Other</td><td class="num"><%= gender.other %></td></tr>
+      <tr class="total-row"><td>Total</td><td class="num"><%= gender.male + gender.female + gender.other %></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Chart.js from a CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  // Data comes from the server (routes/reports.js)
+  var chartData = <%- JSON.stringify(chart) %>;
+
+  new Chart(document.getElementById('statusChart'), {
+    type: 'bar',
+    data: {
+      labels: chartData.labels,
+      datasets: [{
+        label: 'Patients',
+        data: chartData.values,
+        backgroundColor: '#157C93',   // teal (one series = one colour)
+        borderRadius: 4,              // slightly rounded bar tops
+        maxBarThickness: 56
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }    // only one series, the title explains it
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0, color: '#5b6b7f' }, // whole numbers only (people)
+          grid: { color: '#e6ebf1' }
+        },
+        x: {
+          ticks: { color: '#5b6b7f' },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,31 @@
+<%# Shows saved vitals as a grid. Used on the vitals page and the doctor's consult page. Needs: vitals %>
+<div class="risk-line">
+  <% if (vitals.is_high_risk) { %>
+    <span class="badge badge-danger badge-big">⚠️ HIGH RISK</span>
+  <% } else { %>
+    <span class="badge badge-ok badge-big">✓ Normal</span>
+  <% } %>
+</div>
+
+<div class="vitals-grid">
+  <div class="vital <%= (vitals.bp_sys >= 140 || vitals.bp_dia >= 90) ? 'vital-bad' : '' %>">
+    <div class="vital-label">Blood pressure</div>
+    <div class="vital-value"><%= vitals.bp_sys %>/<%= vitals.bp_dia %> <small>mmHg</small></div>
+  </div>
+  <div class="vital <%= vitals.sugar >= 200 ? 'vital-bad' : '' %>">
+    <div class="vital-label">Blood sugar</div>
+    <div class="vital-value"><%= vitals.sugar %> <small>mg/dL</small></div>
+  </div>
+  <div class="vital">
+    <div class="vital-label">Weight</div>
+    <div class="vital-value"><%= vitals.weight !== null ? vitals.weight : '-' %> <small>kg</small></div>
+  </div>
+  <div class="vital">
+    <div class="vital-label">Height</div>
+    <div class="vital-value"><%= vitals.height !== null ? vitals.height : '-' %> <small>cm</small></div>
+  </div>
+  <div class="vital">
+    <div class="vital-label">Temperature</div>
+    <div class="vital-value"><%= vitals.temperature !== null ? vitals.temperature : '-' %> <small>°F</small></div>
+  </div>
+</div>

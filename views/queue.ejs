@@ -1,0 +1,49 @@
+<%- include('partials/header') %>
+
+<div class="page-head">
+  <h1>Queue</h1>
+  <a href="/register" class="btn btn-primary">+ Register patient</a>
+</div>
+
+<% if (!camp) { %>
+  <div class="card"><p>There is no active camp.</p></div>
+<% } else if (rows.length === 0) { %>
+  <div class="card"><p>No patients registered yet in <strong><%= camp.name %></strong>.</p></div>
+<% } else { %>
+  <p class="muted"><%= camp.name %> &middot; <%= rows.length %> patient(s)</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Token</th>
+          <th>Patient</th>
+          <th>Age / Gender</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(function (row) { %>
+          <tr>
+            <td data-label="Token"><strong><%= row.token_no %></strong></td>
+            <td data-label="Patient">
+              <%= row.patient_name %>
+              <% if (row.is_high_risk) { %><span class="badge badge-danger">High risk</span><% } %>
+            </td>
+            <td data-label="Age / Gender"><%= row.age %> / <%= row.gender %></td>
+            <td data-label="Status"><%- include('partials/status', { status: row.status }) %></td>
+            <td data-label="Actions" class="actions">
+              <a href="/registrations/<%= row.id %>/qr" class="btn btn-small btn-outline">Slip</a>
+              <% if (row.status === 'registered') { %>
+                <a href="/vitals/<%= row.id %>" class="btn btn-small btn-teal">Vitals</a>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

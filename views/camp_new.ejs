@@ -1,0 +1,26 @@
+<%- include('partials/header') %>
+
+<h1>Create a Camp</h1>
+
+<div class="card form-card">
+  <form method="POST" action="/camps">
+    <label for="name">Camp name *</label>
+    <input type="text" id="name" name="name" value="<%= form.name || '' %>" placeholder="e.g. Free Eye & BP Camp" required>
+
+    <label for="location">Location *</label>
+    <input type="text" id="location" name="location" value="<%= form.location || '' %>" placeholder="e.g. Community Hall, Sector 4" required>
+
+    <label for="camp_date">Date *</label>
+    <input type="date" id="camp_date" name="camp_date" value="<%= form.camp_date || '' %>" required>
+
+    <label for="services">Services offered</label>
+    <textarea id="services" name="services" rows="3" placeholder="e.g. BP check, Sugar test, General consultation"><%= form.services || '' %></textarea>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Create camp</button>
+      <a href="/camps" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<%- include('partials/footer') %>

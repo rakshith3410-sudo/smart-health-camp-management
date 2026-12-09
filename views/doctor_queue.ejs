@@ -1,0 +1,43 @@
+<%- include('partials/header') %>
+
+<h1>Patients Waiting</h1>
+
+<% if (!camp) { %>
+  <div class="card"><p>There is no active camp.</p></div>
+<% } else if (rows.length === 0) { %>
+  <div class="card"><p>🎉 No patients waiting right now. New patients appear here after their vitals are recorded.</p></div>
+<% } else { %>
+  <p class="muted"><%= camp.name %> &middot; <%= rows.length %> waiting &middot; high-risk patients are shown first</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Token</th>
+          <th>Patient</th>
+          <th>Age / Gender</th>
+          <th>BP</th>
+          <th>Sugar</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(function (row) { %>
+          <tr class="<%= row.is_high_risk ? 'row-danger' : '' %>">
+            <td data-label="Token"><strong><%= row.token_no %></strong></td>
+            <td data-label="Patient">
+              <%= row.patient_name %>
+              <% if (row.is_high_risk) { %><span class="badge badge-danger">High risk</span><% } %>
+            </td>
+            <td data-label="Age / Gender"><%= row.age %> / <%= row.gender %></td>
+            <td data-label="BP"><%= row.bp_sys %>/<%= row.bp_dia %></td>
+            <td data-label="Sugar"><%= row.sugar %></td>
+            <td><a href="/consult/<%= row.id %>" class="btn btn-small btn-primary">Consult →</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

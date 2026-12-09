@@ -1,0 +1,65 @@
+<%- include('partials/header') %>
+
+<h1>Patient Check-in</h1>
+
+<% if (result) { %>
+  <!-- A matching patient was found -->
+  <div class="card found-card">
+    <div class="muted small">Token found</div>
+    <div class="slip-token"><%= result.token_no %></div>
+    <h2><%= result.patient_name %></h2>
+    <p class="muted"><%= result.age %> yrs &middot; <%= result.gender %><% if (result.phone) { %> &middot; <%= result.phone %><% } %></p>
+    <p>Status: <%- include('partials/status', { status: result.status }) %></p>
+
+    <% if (result.status === 'registered') { %>
+      <a href="/vitals/<%= result.id %>" class="btn btn-teal btn-block">Send to vitals →</a>
+    <% } else if (result.status === 'vitals_done') { %>
+      <p class="muted">Vitals are recorded. This patient is waiting for the doctor.</p>
+    <% } else { %>
+      <p class="muted">This patient has already seen the doctor.</p>
+    <% } %>
+  </div>
+<% } %>
+
+<% if (!camp) { %>
+  <div class="card"><p>There is no active camp.</p></div>
+<% } else { %>
+  <div class="checkin-grid">
+    <!-- (a) Camera QR scanner (html5-qrcode draws itself inside this div) -->
+    <div class="card">
+      <h2>Scan QR code</h2>
+      <div id="qr-reader"></div>
+      <p class="small muted">
+        Tip: live camera works on <strong>localhost</strong> or <strong>https</strong>.
+        On a phone using the laptop's IP, tap <em>"Scan an Image File"</em> to take a photo of the QR, or type the token below.
+      </p>
+    </div>
+
+    <!-- (b) Manual token entry -->
+    <div class="card">
+      <h2>Or type token</h2>
+      <form method="POST" action="/checkin" id="checkinForm">
+        <label for="token">Token number</label>
+        <input type="text" id="token" name="token" value="<%= typed %>" placeholder="e.g. T-001 or just 1" autocomplete="off" required>
+        <button type="submit" class="btn btn-primary btn-block">Find patient</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- html5-qrcode library from a CDN -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    // When a QR code is read, put the text into the token box and submit the form
+    function onScanSuccess(decodedText) {
+      scanner.clear();                                   // stop the camera
+      document.getElementById('token').value = decodedText;
+      document.getElementById('checkinForm').submit();
+    }
+
+    // Html5QrcodeScanner gives us a ready-made UI with camera + "scan an image file" options
+    var scanner = new Html5QrcodeScanner('qr-reader', { fps: 10, qrbox: 220 }, false);
+    scanner.render(onScanSuccess);
+  </script>
+<% } %>
+
+<%- include('partials/footer') %>

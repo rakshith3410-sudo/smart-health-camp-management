@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | healO</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<% if (currentUser) { %>
+  <!-- Top navigation bar (only shown when logged in) -->
+  <nav class="navbar no-print">
+    <div class="nav-top">
+      <a href="/" class="brand">🩺 healO</a>
+      <!-- Hamburger button: opens/closes the menu on small phones (see public/js/app.js) -->
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu">☰</button>
+    </div>
+
+    <div class="nav-links" id="navLinks">
+      <a href="/">Dashboard</a>
+
+      <% if (currentUser.role === 'admin') { %>
+        <a href="/camps">Camps</a>
+        <a href="/register">Register</a>
+        <a href="/queue">Queue</a>
+        <a href="/reports">Reports</a>
+      <% } %>
+
+      <% if (currentUser.role === 'volunteer') { %>
+        <a href="/register">Register</a>
+        <a href="/checkin">Check-in</a>
+        <a href="/queue">Queue</a>
+      <% } %>
+
+      <% if (currentUser.role === 'doctor') { %>
+        <a href="/doctor/queue">My Queue</a>
+      <% } %>
+
+      <span class="nav-user">
+        <%= currentUser.name %>
+        <span class="role-pill role-<%= currentUser.role %>"><%= currentUser.role %></span>
+      </span>
+      <a href="/logout" class="logout">Logout</a>
+    </div>
+  </nav>
+<% } %>
+
+<main class="container">
+
+  <!-- Flash message (shown once after an action, e.g. "Patient registered") -->
+  <% if (flash) { %>
+    <div class="flash flash-<%= flash.type %>"><%= flash.message %></div>
+  <% } %>

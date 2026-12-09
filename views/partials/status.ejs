@@ -1,0 +1,3 @@
+<%# Small reusable status badge. Usage: include('partials/status', { status: 'vitals_done' }) %>
+<% var labels = { registered: 'Registered', vitals_done: 'Vitals done', consulted: 'Consulted' }; %>
+<span class="badge badge-<%= status %>"><%= labels[status] || status %></span>

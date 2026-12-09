@@ -1,0 +1,57 @@
+<%- include('partials/header') %>
+
+<h1>Dashboard</h1>
+
+<% if (camp) { %>
+  <!-- Information about the currently active camp -->
+  <div class="card camp-banner">
+    <div>
+      <div class="muted small">Active camp</div>
+      <h2><%= camp.name %></h2>
+      <div class="muted">📍 <%= camp.location %> &nbsp; 📅 <%= camp.camp_date %></div>
+      <% if (camp.services) { %><div class="muted small">Services: <%= camp.services %></div><% } %>
+    </div>
+  </div>
+
+  <!-- Count boxes -->
+  <div class="stats">
+    <div class="stat"><div class="stat-num"><%= counts.total %></div><div class="stat-label">Total registered</div></div>
+    <div class="stat"><div class="stat-num"><%= counts.registered %></div><div class="stat-label">Waiting for vitals</div></div>
+    <div class="stat"><div class="stat-num"><%= counts.vitals_done %></div><div class="stat-label">Waiting for doctor</div></div>
+    <div class="stat"><div class="stat-num"><%= counts.consulted %></div><div class="stat-label">Consulted</div></div>
+    <div class="stat stat-danger"><div class="stat-num"><%= counts.high_risk %></div><div class="stat-label">High risk</div></div>
+  </div>
+<% } else { %>
+  <div class="card">
+    <p><strong>No active camp right now.</strong></p>
+    <% if (currentUser.role === 'admin') { %>
+      <a href="/camps/new" class="btn btn-primary">Create a camp</a>
+    <% } else { %>
+      <p class="muted">Please ask the admin to create a camp.</p>
+    <% } %>
+  </div>
+<% } %>
+
+<!-- Quick links change based on the user's role -->
+<h2>Quick links</h2>
+<div class="quick-links">
+  <% if (currentUser.role === 'admin') { %>
+    <a href="/camps/new" class="quick">➕<span>New camp</span></a>
+    <a href="/camps" class="quick">🏕️<span>All camps</span></a>
+    <a href="/register" class="quick">📝<span>Register patient</span></a>
+    <a href="/queue" class="quick">📋<span>Queue</span></a>
+    <a href="/reports" class="quick">📊<span>Reports</span></a>
+  <% } %>
+
+  <% if (currentUser.role === 'volunteer') { %>
+    <a href="/register" class="quick">📝<span>Register patient</span></a>
+    <a href="/checkin" class="quick">📷<span>Scan / Check-in</span></a>
+    <a href="/queue" class="quick">📋<span>Queue</span></a>
+  <% } %>
+
+  <% if (currentUser.role === 'doctor') { %>
+    <a href="/doctor/queue" class="quick">🩺<span>Patients waiting (<%= counts.vitals_done %>)</span></a>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

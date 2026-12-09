@@ -1,0 +1,28 @@
+<%- include('partials/header') %>
+
+<!-- The printable token slip. Only the .slip box is printed (see @media print in style.css). -->
+<div class="slip">
+  <div class="slip-camp"><%= slip.camp_name %></div>
+  <div class="muted small"><%= slip.location %> &middot; <%= slip.camp_date %></div>
+
+  <div class="slip-token"><%= slip.token_no %></div>
+
+  <!-- The QR image is stored as a data URL, so it can be used directly as the src -->
+  <img src="<%= slip.qr_data %>" alt="QR code for <%= slip.token_no %>" class="slip-qr">
+
+  <div class="slip-name"><%= slip.patient_name %></div>
+  <div class="muted"><%= slip.age %> yrs &middot; <%= slip.gender %><% if (slip.phone) { %> &middot; <%= slip.phone %><% } %></div>
+
+  <p class="small muted">Please show this slip at the vitals desk.</p>
+</div>
+
+<div class="slip-actions no-print">
+  <!-- window.print() opens the browser's print dialog -->
+  <button onclick="window.print()" class="btn btn-primary">🖨️ Print</button>
+  <a href="/register" class="btn btn-outline">Register another</a>
+  <% if (slip.status === 'registered') { %>
+    <a href="/vitals/<%= slip.id %>" class="btn btn-teal">Enter vitals →</a>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

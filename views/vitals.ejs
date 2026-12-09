@@ -1,0 +1,63 @@
+<%- include('partials/header') %>
+
+<h1>Vitals</h1>
+
+<!-- Who this patient is -->
+<div class="card patient-strip">
+  <span class="token-chip"><%= reg.token_no %></span>
+  <div>
+    <strong><%= reg.patient_name %></strong>
+    <div class="muted small"><%= reg.age %> yrs &middot; <%= reg.gender %></div>
+  </div>
+  <div class="push-right"><%- include('partials/status', { status: reg.status }) %></div>
+</div>
+
+<% if (vitals) { %>
+  <!-- Vitals already recorded: show the result -->
+  <div class="card">
+    <h2>Recorded vitals</h2>
+    <%- include('partials/vitals_box', { vitals: vitals }) %>
+    <div class="form-actions">
+      <a href="/checkin" class="btn btn-primary">Next patient (check-in)</a>
+      <a href="/queue" class="btn btn-outline">Back to queue</a>
+    </div>
+  </div>
+<% } else { %>
+  <!-- Vitals form -->
+  <div class="card form-card">
+    <form method="POST" action="/vitals/<%= reg.id %>">
+      <div class="row">
+        <div>
+          <label for="bp_sys">BP Systolic * <small>(mmHg)</small></label>
+          <input type="number" id="bp_sys" name="bp_sys" inputmode="numeric" placeholder="120" value="<%= form.bp_sys || '' %>" required>
+        </div>
+        <div>
+          <label for="bp_dia">BP Diastolic * <small>(mmHg)</small></label>
+          <input type="number" id="bp_dia" name="bp_dia" inputmode="numeric" placeholder="80" value="<%= form.bp_dia || '' %>" required>
+        </div>
+      </div>
+
+      <label for="sugar">Blood sugar * <small>(mg/dL, random)</small></label>
+      <input type="number" id="sugar" name="sugar" inputmode="numeric" placeholder="110" value="<%= form.sugar || '' %>" required>
+
+      <div class="row">
+        <div>
+          <label for="weight">Weight <small>(kg)</small></label>
+          <input type="number" step="0.1" id="weight" name="weight" inputmode="decimal" value="<%= form.weight || '' %>">
+        </div>
+        <div>
+          <label for="height">Height <small>(cm)</small></label>
+          <input type="number" step="0.1" id="height" name="height" inputmode="decimal" value="<%= form.height || '' %>">
+        </div>
+      </div>
+
+      <label for="temperature">Temperature <small>(°F)</small></label>
+      <input type="number" step="0.1" id="temperature" name="temperature" inputmode="decimal" placeholder="98.6" value="<%= form.temperature || '' %>">
+
+      <p class="small muted">High risk if BP ≥ 140/90 or sugar ≥ 200.</p>
+      <button type="submit" class="btn btn-teal btn-block">Save vitals</button>
+    </form>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>
