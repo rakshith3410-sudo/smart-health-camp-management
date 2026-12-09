@@ -32,20 +32,24 @@ router.post('/checkin', requireRole('volunteer', 'admin'), async (req, res) => {
     return res.render('checkin', { title: 'Check-in', camp, result: null, typed });
   }
 
-  if (!tokenNo) {
+  if (!tokenNo && !/\/p\//.test(typed)) {
     res.locals.flash = { type: 'error', message: 'Please scan a QR code or type a token number.' };
     return res.render('checkin', { title: 'Check-in', camp, result: null, typed });
   }
 
+  // A scanned slip QR is a link like https://.../p/x7Kq2mP9aB4c: look it up by that code.
+  // Anything else is treated as a typed token number.
+  const linkMatch = typed.match(/\/p\/([A-Za-z0-9_-]{6,32})/);
   const result = await db.get(`
     SELECT r.*, p.name AS patient_name, p.age, p.gender, p.phone
     FROM registrations r
     JOIN patients p ON p.id = r.patient_id
-    WHERE r.camp_id = ? AND r.token_no = ?
-  `, [camp.id, tokenNo]);
+    WHERE r.camp_id = ? AND ${linkMatch ? 'r.public_code = ?' : 'r.token_no = ?'}
+  `, [camp.id, linkMatch ? linkMatch[1] : tokenNo]);
 
   if (!result) {
-    res.locals.flash = { type: 'error', message: `Token "${typed}" was not found in this camp.` };
+    const what = linkMatch ? 'This QR code' : `Token "${typed}"`;
+    res.locals.flash = { type: 'error', message: `${what} was not found in this camp.` };
     return res.render('checkin', { title: 'Check-in', camp, result: null, typed });
   }
 

@@ -4,7 +4,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireRole } = require('../middleware/auth');
-const { setFlash, getActiveCamp, registerPatient } = require('../helpers');
+const { setFlash, getActiveCamp, registerPatient, patientLink, qrImage } = require('../helpers');
 
 const router = express.Router();
 
@@ -73,7 +73,15 @@ router.get('/registrations/:id/qr', requireRole('volunteer', 'admin'), async (re
     setFlash(req, 'error', 'Registration not found.');
     return res.redirect('/queue');
   }
-  res.render('slip', { title: `Token ${slip.token_no}`, slip });
+
+  // The QR code is a real link to the patient's live status page
+  const qrLink = patientLink(req, slip.public_code);
+  const qrSrc = await qrImage(qrLink);
+
+  // A QR that points to "localhost" only works on this laptop, not on a phone
+  const isLocalOnly = /^https?:\/\/(localhost|127\.0\.0\.1)/.test(qrLink);
+
+  res.render('slip', { title: `Token ${slip.token_no}`, slip, qrLink, qrSrc, isLocalOnly });
 });
 
 module.exports = router;

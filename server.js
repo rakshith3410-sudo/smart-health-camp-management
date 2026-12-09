@@ -66,6 +66,7 @@ app.use(require('./routes/checkin'));
 app.use(require('./routes/vitals'));
 app.use(require('./routes/doctor'));
 app.use(require('./routes/reports'));
+app.use(require('./routes/patient'));
 
 // ---------- 404 page (no route matched) ----------
 app.use((req, res) => {

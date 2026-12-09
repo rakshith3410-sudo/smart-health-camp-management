@@ -1,0 +1,94 @@
+<%- include('partials/header') %>
+
+<%
+  // Which step is the patient on? 1 = vitals desk, 2 = doctor, 3 = finished
+  var step = { registered: 1, vitals_done: 2, consulted: 3 }[reg.status] || 1;
+  var steps = ['Registered', 'Vitals', 'Doctor'];
+%>
+
+<div class="pstatus">
+  <div class="pstatus-brand">🩺 healO <span class="verified">✔ Verified token</span></div>
+
+  <div class="card pstatus-card">
+    <div class="slip-camp"><%= reg.camp_name %></div>
+    <div class="muted small">📍 <%= reg.location %> &middot; 📅 <%= reg.camp_date %></div>
+
+    <div class="slip-token"><%= reg.token_no %></div>
+    <div class="pstatus-name">Hello, <%= displayName %></div>
+
+    <!-- Progress: Registered -> Vitals -> Doctor -->
+    <ol class="stepper">
+      <% steps.forEach(function (label, i) {
+           var state = i < step ? 'done' : (i === step ? 'current' : '');
+           if (reg.status === 'consulted') state = 'done'; %>
+        <li class="step <%= state %>">
+          <span class="dot"><%= state === 'done' ? '✓' : i + 1 %></span>
+          <span class="step-label"><%= label %></span>
+        </li>
+      <% }) %>
+    </ol>
+
+    <!-- What the patient should do now -->
+    <div class="pstatus-now">
+      <% if (reg.camp_status === 'closed' && reg.status !== 'consulted') { %>
+        <h2>This camp is closed</h2>
+        <p class="muted">Please contact the camp volunteers.</p>
+      <% } else if (reg.status === 'registered') { %>
+        <h2>Please go to the vitals desk</h2>
+        <p class="big-count"><%= ahead === 0 ? "You're next!" : ahead + (ahead === 1 ? ' person' : ' people') + ' ahead of you' %></p>
+        <p class="muted small">A volunteer will check your blood pressure, sugar, weight and temperature.</p>
+      <% } else if (reg.status === 'vitals_done') { %>
+        <h2>Please wait for the doctor</h2>
+        <% if (reg.is_high_risk) { %>
+          <p><span class="badge badge-danger badge-big">Priority patient</span></p>
+        <% } %>
+        <p class="big-count"><%= ahead === 0 ? "You're next!" : ahead + (ahead === 1 ? ' person' : ' people') + ' ahead of you' %></p>
+        <p class="muted small">Your vitals are recorded. The doctor will call your token number.</p>
+      <% } else { %>
+        <h2>✅ Consultation complete</h2>
+        <p class="muted">Please collect your prescription at the help desk.</p>
+        <% if (reg.follow_up_date) { %>
+          <p class="followup">📅 Follow-up visit: <strong><%= reg.follow_up_date %></strong></p>
+        <% } %>
+      <% } %>
+    </div>
+
+    <% if (reg.status !== 'consulted') { %>
+      <p class="muted small">Updates automatically &middot; last checked <span id="checkedAt"></span></p>
+    <% } %>
+  </div>
+
+  <!-- Staff who scan the QR get a shortcut to the next step -->
+  <% if (currentUser) { %>
+    <div class="card staff-card no-print">
+      <div class="muted small">Staff actions &middot; logged in as <%= currentUser.name %></div>
+      <% if (currentUser.role !== 'doctor') { %>
+        <% if (reg.status === 'registered') { %>
+          <a href="/vitals/<%= reg.id %>" class="btn btn-teal btn-block">Enter vitals →</a>
+        <% } else { %>
+          <a href="/vitals/<%= reg.id %>" class="btn btn-outline btn-block">View vitals</a>
+        <% } %>
+        <a href="/registrations/<%= reg.id %>/qr" class="btn btn-outline btn-block">Show token slip</a>
+      <% } else { %>
+        <% if (reg.status === 'registered') { %>
+          <p class="muted">Vitals are not recorded yet.</p>
+        <% } else { %>
+          <a href="/consult/<%= reg.id %>" class="btn btn-teal btn-block"><%= reg.status === 'consulted' ? 'View consultation' : 'Start consultation →' %></a>
+        <% } %>
+      <% } %>
+    </div>
+  <% } else { %>
+    <p class="center small"><a href="/login?next=/p/<%= reg.public_code %>">Camp staff? Log in</a></p>
+  <% } %>
+</div>
+
+<% if (reg.status !== 'consulted') { %>
+<script>
+  // Show the time of this check, then reload every 15 seconds so the status stays live
+  document.getElementById('checkedAt').textContent =
+    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  setTimeout(function () { location.reload(); }, 15000);
+</script>
+<% } %>
+
+<%- include('partials/footer') %>

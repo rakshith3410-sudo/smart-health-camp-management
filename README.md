@@ -15,7 +15,10 @@ A patient moves through the camp in three steps, and the app tracks each one:
 ```
 
 1. **Registration**: a volunteer enters the patient's details. The app gives them a token (`T-001`, `T-002`, …) and a **QR code** on a printable slip.
-2. **Check-in**: at the vitals desk, the volunteer scans the QR code (or types the token) to find the patient.
+   - The QR code is a real link (`https://your-site/p/<random code>`). Anyone can scan it with a normal phone camera to open a **live status page**: progress (Registered → Vitals → Doctor), how many people are ahead, and the follow-up date. The page refreshes itself every 15 seconds.
+   - The code is random, so nobody can guess another patient's link. The page shows no phone number, address or diagnosis.
+   - Staff who scan it while logged in also get buttons for the next step (enter vitals / start consultation).
+2. **Check-in**: at the vitals desk, the volunteer scans the QR code with the in-app scanner (or types the token) to find the patient.
 3. **Vitals**: the volunteer records BP, sugar, weight, height, and temperature. The app marks the patient **HIGH RISK** if BP ≥ 140/90 or sugar ≥ 200.
 4. **Consultation**: the doctor sees a queue with high-risk patients at the top, then writes a diagnosis, a prescription, and an optional follow-up date.
 5. **Reports**: the admin sees totals, the high-risk count, the gender split, and a chart.
@@ -130,7 +133,8 @@ health-camp/
 │   ├── checkin.js       /checkin, /queue
 │   ├── vitals.js        /vitals/:registrationId
 │   ├── doctor.js        /doctor/queue, /consult/:registrationId
-│   └── reports.js       /reports
+│   ├── reports.js       /reports
+│   └── patient.js       /p/:code (public live status page opened by the QR code)
 ├── views/               EJS pages (+ partials/ for header, footer, badges)
 └── public/
     ├── css/style.css    All the styling (mobile-first)
@@ -150,5 +154,6 @@ health-camp/
 
 - The "active camp" is the newest camp whose status is `active`. The dashboard, check-in, and queue pages all use it.
 - Token numbers start again at `T-001` for every new camp.
+- The QR link uses the address the slip was opened from. Open the app from your real site (e.g. the Vercel URL) before printing slips; a slip opened on `localhost` shows a warning, because a phone cannot open `localhost`. You can also set a `PUBLIC_URL` environment variable to force the address.
 - The session secret comes from the `SESSION_SECRET` environment variable. Logins are stored in the `user_sessions` table.
 - All tables have Row Level Security turned on, which blocks Supabase's public web API from reading them. The app connects directly as the table owner, so it is not affected.

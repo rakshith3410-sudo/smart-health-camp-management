@@ -7,14 +7,27 @@
 
   <div class="slip-token"><%= slip.token_no %></div>
 
-  <!-- The QR image is stored as a data URL, so it can be used directly as the src -->
-  <img src="<%= slip.qr_data %>" alt="QR code for <%= slip.token_no %>" class="slip-qr">
+  <!-- The QR code is a link to the patient's live status page (made in routes/registrations.js) -->
+  <img src="<%= qrSrc %>" alt="QR code for <%= slip.token_no %>" class="slip-qr">
+  <div class="slip-scan">📱 Scan with your phone camera to see your live queue status</div>
 
   <div class="slip-name"><%= slip.patient_name %></div>
   <div class="muted"><%= slip.age %> yrs &middot; <%= slip.gender %><% if (slip.phone) { %> &middot; <%= slip.phone %><% } %></div>
 
   <p class="small muted">Please show this slip at the vitals desk.</p>
 </div>
+
+<div class="slip-link no-print">
+  <span class="muted small">QR opens:</span>
+  <a href="<%= qrLink %>" target="_blank" rel="noopener"><%= qrLink %></a>
+</div>
+
+<% if (isLocalOnly) { %>
+  <div class="flash flash-error no-print">
+    This QR points to <strong>localhost</strong>, so a phone cannot open it.
+    Open healO from your Vercel link (or the laptop's Wi-Fi IP address) before printing slips.
+  </div>
+<% } %>
 
 <div class="slip-actions no-print">
   <!-- window.print() opens the browser's print dialog -->

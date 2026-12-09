@@ -143,6 +143,14 @@ async function createTables() {
       created_at      TEXT DEFAULT to_char(now(), 'YYYY-MM-DD HH24:MI:SS')
     );
 
+    -- Each registration gets a random, unguessable code. The QR code on the slip is a
+    -- link to /p/<code>, so anyone can scan it with a phone camera to see live status,
+    -- but nobody can guess the link of another patient.
+    ALTER TABLE registrations ADD COLUMN IF NOT EXISTS public_code TEXT;
+    UPDATE registrations SET public_code = substr(md5(random()::text || id::text), 1, 12)
+      WHERE public_code IS NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_registrations_public_code ON registrations (public_code);
+
     -- Logins (used by connect-pg-simple in server.js)
     CREATE TABLE IF NOT EXISTS user_sessions (
       sid    VARCHAR NOT NULL PRIMARY KEY,

@@ -10,7 +10,12 @@ const router = express.Router();
 
 // GET /login - show the login form (or go to dashboard if already logged in)
 router.get('/login', (req, res) => {
-  if (req.session.user) return res.redirect('/');
+  // "?next=/p/abc" sends the user back to a patient page after logging in
+  const next = String(req.query.next || '');
+  const isPatientPage = /^\/p\/[A-Za-z0-9_-]{6,32}$/.test(next);
+
+  if (req.session.user) return res.redirect(isPatientPage ? next : '/');
+  if (isPatientPage) req.session.returnTo = next;
   res.render('login', { title: 'Login' });
 });
 
@@ -35,7 +40,9 @@ router.post('/login', async (req, res) => {
   // Only store safe fields in the session (never the password hash)
   req.session.user = { id: user.id, name: user.name, email: user.email, role: user.role };
   setFlash(req, 'success', `Welcome, ${user.name}!`);
-  res.redirect('/');
+  const returnTo = req.session.returnTo;
+  delete req.session.returnTo;
+  res.redirect(returnTo || '/');
 });
 
 // GET /logout - forget the session and go back to login
